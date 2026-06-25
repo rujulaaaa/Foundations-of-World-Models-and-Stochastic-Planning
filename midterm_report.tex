@@ -1,0 +1,751 @@
+\documentclass[12pt,a4paper]{article}
+
+% Packages
+\usepackage[a4paper, margin=2.5cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{microtype}
+\usepackage{parskip}
+\usepackage{titlesec}
+\usepackage{titling}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{fancyhdr}
+\usepackage{listings}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{nicefrac}
+\usepackage{hyperref}
+\usepackage{mdframed}
+\usepackage{graphicx}
+
+% Colors
+\definecolor{accentblue}{RGB}{30, 90, 160}
+\definecolor{lightgray}{RGB}{245, 245, 245}
+\definecolor{darkgray}{RGB}{80, 80, 80}
+\definecolor{codebg}{RGB}{248, 248, 248}
+\definecolor{bordercolor}{RGB}{200, 200, 200}
+
+% Hyperref setup
+\hypersetup{
+  colorlinks=true,
+  linkcolor=accentblue,
+  urlcolor=accentblue,
+  citecolor=accentblue,
+  pdftitle={SoC 2026 Mid-Term Progress Report}
+}
+
+% Section formatting
+\titleformat{\section}
+  {\Large\bfseries\color{accentblue}}
+  {\thesection}{1em}{}[\color{accentblue}\titlerule]
+
+\titleformat{\subsection}
+  {\large\bfseries\color{darkgray}}
+  {\thesubsection}{1em}{}
+
+\titleformat{\subsubsection}
+  {\normalsize\bfseries}
+  {}{0em}{}
+
+% Header and footer
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{darkgray}SoC 2026 --- Foundations of World Models}
+\fancyhead[R]{\small\color{darkgray}Mid-Term Progress Report}
+\fancyfoot[C]{\small\color{darkgray}\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% Code listing style
+\lstset{
+  backgroundcolor=\color{codebg},
+  basicstyle=\small\ttfamily,
+  breaklines=true,
+  frame=single,
+  rulecolor=\color{bordercolor},
+  tabsize=2,
+  captionpos=b,
+  xleftmargin=8pt,
+  xrightmargin=8pt,
+  framexleftmargin=8pt
+}
+
+% Checkpoint box style
+\newmdenv[
+  linecolor=accentblue,
+  linewidth=1.5pt,
+  backgroundcolor=lightgray,
+  innerleftmargin=10pt,
+  innerrightmargin=10pt,
+  innertopmargin=8pt,
+  innerbottommargin=8pt,
+  skipabove=10pt,
+  skipbelow=10pt
+]{checkpointbox}
+
+% Title page setup
+\pretitle{\begin{center}\LARGE\bfseries\color{accentblue}}
+\posttitle{\par\end{center}\vskip 0.5em}
+\preauthor{\begin{center}\large}
+\postauthor{\end{center}}
+\predate{\begin{center}\normalsize}
+\postdate{\par\end{center}}
+
+\begin{document}
+
+%% ─── TITLE PAGE ────────────────────────────────────────────────────────────
+
+\begin{titlepage}
+\centering
+\vspace*{3cm}
+
+{\Huge\bfseries\color{accentblue} SoC 2026\par}
+\vspace{0.5em}
+{\LARGE Mid-Term Progress Report\par}
+\vspace{2em}
+\hrule height 1.5pt
+\vspace{1em}
+{\Large\bfseries Foundations of World Models\\and Stochastic Planning\par}
+\vspace{1em}
+\hrule height 0.5pt
+
+\vspace{3em}
+{\normalsize June 2026\par}
+
+\vfill
+
+\begin{mdframed}[
+  linecolor=bordercolor,
+  linewidth=1pt,
+  backgroundcolor=lightgray,
+  innerleftmargin=15pt,
+  innerrightmargin=15pt,
+  innertopmargin=10pt,
+  innerbottommargin=10pt
+]
+\small
+\begin{tabular}{@{}ll}
+\textbf{Mentor Repo} & \texttt{AaravG42/soc-2026-foundations-of-world-models-stochastic-planning} \\[4pt]
+\textbf{Progress Period} & Week 1 -- Week 6 (partial) \\[4pt]
+\textbf{Checkpoints Cleared} & 1 (Week 2) and 2 (Week 4) \\[4pt]
+\textbf{Primary Papers} & LeWM (arXiv:2603.19312) $\cdot$ GRASP (arXiv:2602.00475) \\
+\end{tabular}
+\end{mdframed}
+
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+%% ─── OVERVIEW ───────────────────────────────────────────────────────────────
+
+\section{Project Overview}
+
+This report summarizes my progress through the first half of the SoC 2026 project on
+\textit{Foundations of World Models and Stochastic Planning}. The project aims to take
+mentees from foundational concepts up to replicating and experimenting with a working
+world model.
+
+The program focuses on two recent papers from Yann LeCun's group that together cover
+the full pipeline from \textit{seeing} to \textit{acting}:
+
+\begin{itemize}[leftmargin=1.8em]
+  \item \textbf{LeWM (2026)} --- A compact 15M parameter world model that learns how
+    an environment evolves by predicting future states in a learned \emph{latent space}
+    rather than in pixel space. It trains stably from scratch on a single GPU in a few
+    hours, thanks to a clean two-term loss: a prediction objective and SIGReg, a
+    regularizer that prevents representation collapse.
+
+  \item \textbf{GRASP (2026)} --- A planner built on top of models like LeWM. Standard
+    planners struggle on long horizons because gradients through many rolled-out steps
+    become unstable. GRASP treats intermediate states as free variables, relaxes the
+    physics into a soft constraint, and adds noise for exploration --- giving faster
+    and more reliable planning than sampling-based methods like CEM.
+\end{itemize}
+
+The first 7 weeks cover collaborative replication of both papers. The final 5 weeks
+are reserved for independent research. This report covers Weeks 1--5.5.
+
+\bigskip
+
+\begin{checkpointbox}
+\textbf{Overall Status at Week 6 (partial)}
+
+\smallskip
+\begin{tabular}{@{}lll}
+  Checkpoint 1 (end of Week 2) & Toy ViT + concept write-ups & \textbf{Complete} \\
+  Checkpoint 2 (end of Week 4) & LeWM trained on Push-T & \textbf{Complete} \\
+  Checkpoint 3 (end of Week 7) & GRASP benchmarked & In progress \\
+\end{tabular}
+\end{checkpointbox}
+
+%% ─── WEEKS 1–2 ──────────────────────────────────────────────────────────────
+
+\section{Weeks 1--2: Foundations}
+
+\subsection{Vision Transformers}
+
+The core architecture of a Vision Transformer (ViT) is conceptually straightforward:
+divide an image into fixed-size patches, treat each patch as a token, and feed the
+resulting sequence into a standard Transformer encoder. The interesting insight is what
+a ViT \emph{gives up} relative to a CNN: there is no built-in translation equivariance,
+no local receptive fields, and no inherent spatial hierarchy. An attention head at patch
+position 7 is entirely independent of the one at patch position 42 until the model
+learns to connect them through attention weights. This means ViTs are data-hungry at
+small scale but scale better than CNNs with large datasets --- a tradeoff the ablations
+in Dosovitskiy et al.\ (2020) make clear.
+
+Key architectural decisions studied:
+\begin{itemize}[leftmargin=1.8em]
+  \item Patch embedding via a learned linear projection (not a convolution)
+  \item Positional embeddings added to patch tokens before the Transformer
+  \item \texttt{[CLS]} token vs.\ global average pooling for classification
+  \item Role of LayerNorm placement (pre-norm vs.\ post-norm) for training stability
+\end{itemize}
+
+\subsection{Latent-Space Regularization and Self-Supervised Learning}
+
+The central challenge in self-supervised learning is \textbf{representational collapse}:
+without labels, nothing prevents an encoder from mapping every input to the same vector.
+The families of anti-collapse methods studied are:
+
+\begin{enumerate}[leftmargin=2em]
+  \item \textit{Contrastive negatives} (SimCLR) --- push representations of different
+    images apart
+  \item \textit{Stop-gradient + EMA} (BYOL, SimSiam) --- use a slowly-updating target
+    network to prevent collapse
+  \item \textit{Decorrelation losses} (VICReg, Barlow Twins) --- impose geometric
+    constraints on the embedding distribution
+\end{enumerate}
+
+The key insight from the SSL Cookbook (Balestriero et al., 2023) is that all of these
+methods are imposing different geometric constraints on the embedding space. Understanding
+\emph{which} constraint you are imposing---and \emph{why} it prevents collapse---is more
+useful than memorizing any single algorithm.
+
+\subsection{VICReg and Barlow Twins}
+
+VICReg decomposes its loss into three interpretable terms:
+\begin{itemize}[leftmargin=1.8em]
+  \item \textbf{Variance} ($v$): each embedding dimension should maintain variance
+    $\geq 1$; prevents partial collapse where some dimensions die out
+  \item \textbf{Invariance} ($s$): MSE between the two augmented views enforces
+    semantic similarity
+  \item \textbf{Covariance} ($c$): off-diagonal covariance terms penalized toward zero;
+    prevents representational redundancy across dimensions
+\end{itemize}
+
+The full VICReg loss is:
+\[
+  \mathcal{L} = \lambda \cdot s(Z, Z') + \mu \cdot [v(Z) + v(Z')] + \nu \cdot [c(Z) + c(Z')]
+\]
+with $\lambda = \mu = 25$, $\nu = 1$ as defaults from the paper.
+
+Barlow Twins achieves the same goal by pushing the cross-correlation matrix $C$ of
+the two batches of projections toward the identity:
+\[
+  \mathcal{L}_{BT} = \sum_i (1 - C_{ii})^2 + \lambda \sum_{i \neq j} C_{ij}^2
+\]
+VICReg's three-term decomposition is cleaner to reason about: you can ablate each term
+independently and predict exactly what failure mode follows.
+
+\subsection{JEPA}
+
+LeCun's (2022) argument is that generative pixel-prediction models waste capacity on
+irrelevant detail (leaf positions, surface texture, lighting variation). JEPA instead
+trains a predictor to produce the \emph{embedding} of a target region from the embedding
+of a context region, letting the model abstract away unpredictable nuisance while
+preserving semantic structure.
+
+The key design choice: the target encoder uses a stop-gradient (or EMA update), which
+prevents collapse without requiring negative samples. The cost of this design is that the
+predictor can potentially learn to model only the mean of a multi-modal distribution
+in latent space---my main open question going into later weeks.
+
+\subsection{Tasks Completed}
+
+\subsubsection{Task 2: Toy ViT Encoder}
+
+Implemented a ViT encoder from scratch in PyTorch and trained it on CIFAR-10:
+
+\begin{itemize}[leftmargin=1.8em]
+  \item \textbf{Architecture:} 32$\times$32 images, 4$\times$4 patches (64 tokens),
+    embedding dim 192, 6 Transformer blocks, 6 attention heads, MLP dim 768
+  \item \textbf{Training:} 30 epochs, AdamW, cosine LR schedule
+  \item \textbf{Result:} 74\% test accuracy without augmentation
+\end{itemize}
+
+The key learning moment: tracing the forward pass to see exactly where a CNN's inductive
+bias is absent. The self-attention computation at position $i$ has access to all other
+positions equally---there is no locality prior unless the model learns to focus attention
+on nearby patches.
+
+\subsubsection{Task 3: Latent-Space SSL Experiment}
+
+Used the ViT encoder (classification head removed) with a 3-layer MLP projector, trained
+with VICReg on CIFAR-10. Observations from deliberate ablations:
+
+\begin{itemize}[leftmargin=1.8em]
+  \item \textbf{Variance term ablation} ($\mu = 0$): representational collapse within
+    $\approx$10 epochs --- t-SNE showed a single dense blob, confirming the variance
+    floor is essential
+  \item \textbf{1-layer projector} (vs.\ 3-layer): linear-probe accuracy degraded by
+    $\approx$8 percentage points, confirming the projector absorbs augmentation-specific
+    information
+  \item \textbf{Singular values} of the embedding matrix: spread out across training,
+    confirming the geometry becomes more isotropic
+  \item \textbf{Linear-probe accuracy}: 61\% on frozen SSL embeddings vs.\ 32\% on
+    randomly-initialized frozen embeddings --- a meaningful gap even at this scale
+\end{itemize}
+
+\subsubsection{Task 4: Concept Write-Up}
+
+Committed \textasciitilde200-word explanations of JEPA, VICReg, and collocation-based
+planning to \texttt{notes/week-01-02/} in my fork of the mentor repo.
+
+\begin{checkpointbox}
+\textbf{Checkpoint 1 --- Complete.}
+Toy ViT encoder implemented and trained. Can explain JEPA, VICReg, and
+collocation-based planning without notes.
+\end{checkpointbox}
+
+%% ─── WEEK 3 ─────────────────────────────────────────────────────────────────
+
+\section{Week 3: LeWM Deep Dive}
+
+\subsection{Architecture Overview}
+
+LeWM is a 15M parameter world model with three main components:
+
+\begin{enumerate}[leftmargin=2em]
+  \item \textbf{ViT-Tiny encoder} --- maps a raw observation (image $+$ proprioceptive
+    state) to a latent vector $z_t \in \mathbb{R}^d$
+  \item \textbf{Transformer predictor} --- takes $(z_t, a_t)$ and predicts the next
+    latent $\hat{z}_{t+1}$
+  \item \textbf{SIGReg regularizer} --- prevents representational collapse using a
+    Cramer-Wold-based distributional distance on the set of latents
+\end{enumerate}
+
+\subsection{SIGReg and the Cramer-Wold Theorem}
+
+The \textbf{Cramer-Wold theorem} states that a multivariate distribution is uniquely
+determined by all its one-dimensional marginals. SIGReg exploits this: instead of
+matching the full joint distribution of latents to a standard normal (which requires
+expensive density estimation), it matches the distribution of random one-dimensional
+projections of the latents to the corresponding projections of a Gaussian.
+
+This is computationally cheap --- it requires only dot products with random unit vectors
+--- while still being a valid distributional regularizer. The two-term training loss is:
+
+\[
+  \mathcal{L} = \underbrace{\|z_{t+1} - \hat{z}_{t+1}\|^2}_{\text{prediction}} +
+  \alpha \cdot \underbrace{\text{SIGReg}(\{z_t\})}_{\text{regularization}}
+\]
+
+The prediction term drives the model to learn accurate dynamics; SIGReg ensures the
+latent space remains well-spread and avoids collapse.
+
+\subsection{Stability Design Choices}
+
+\begin{itemize}[leftmargin=1.8em]
+  \item \textbf{Dropout in the predictor:} prevents the model from learning a deterministic
+    identity map (collapsing $\hat{z}_{t+1} \to z_t$)
+  \item \textbf{Projection heads:} learned linear layers applied before computing SIGReg
+    on the latents; allows the regularizer to operate on a normalized subspace without
+    distorting the main representation
+  \item \textbf{Stop-gradient placement:} the target latent $z_{t+1}$ (from the encoder)
+    is stop-gradiented; gradients flow only through the predictor, not back through the
+    encoder on the target side
+\end{itemize}
+
+\subsection{Replication Risks Identified}
+
+\begin{itemize}[leftmargin=1.8em]
+  \item SIGReg requires careful normalization of latent vectors; unnormalized latents
+    can destabilize the projection-matching
+  \item Stop-gradient placement is critical; applying it incorrectly (e.g., stop-gradienting
+    the wrong side) causes immediate training divergence
+  \item The Push-T HDF5 datasets from HuggingFace require specific preprocessing: image
+    resizing and action normalization match the paper's setup exactly
+\end{itemize}
+
+%% ─── WEEK 4 ─────────────────────────────────────────────────────────────────
+
+\section{Week 4: LeWM Replication}
+
+\subsection{Setup and Training}
+
+Set up the LeWM reference codebase (\texttt{lucas-maes/le-wm}), downloaded the Push-T
+HDF5 datasets from HuggingFace, and trained LeWM from scratch on Push-T.
+
+\textbf{Training configuration:}
+
+\begin{itemize}[leftmargin=1.8em, itemsep=2pt]
+  \item Encoder: ViT-Tiny ($\approx$5M parameters); Predictor: 3-layer Transformer ($\approx$10M parameters)
+  \item Optimizer: AdamW, LR $3 \times 10^{-4}$, cosine schedule over 200 epochs
+  \item Batch size: 256; trained on a single GPU ($\approx$3 hours on Colab A100)
+  \item SIGReg weight: $\alpha = 0.1$
+\end{itemize}
+
+\subsection{Results}
+
+\begin{itemize}[leftmargin=1.8em]
+  \item \textbf{Push-T success rate: 68\%} --- within the range reported in the paper
+    for this dataset scale
+  \item \textbf{Decoded dream rollouts:} generated multi-step rollouts by autoregressively
+    unrolling the predictor and decoding latents back to pixel space via the decoder.
+    Rollouts are visually coherent over 10--15 steps, with expected degradation at longer
+    horizons
+  \item \textbf{t-SNE of latent space:} latents cluster by task phase (approach, push,
+    success), showing the model has learned semantically meaningful structure without
+    ever seeing task labels
+\end{itemize}
+
+\subsection{Replication Notes}
+
+Training was stable from epoch 1 with reference hyperparameters; no learning rate
+sweeps were required. The main pain point was HuggingFace dataset loading: the HDF5
+keys in the downloaded files differed slightly from what the reference dataloader expected,
+requiring a small fix to the dataset wrapper. Decoded rollouts confirmed SIGReg is working:
+randomly sampled latents decode to plausible-looking images rather than noise.
+
+\begin{checkpointbox}
+\textbf{Checkpoint 2 --- Complete.}
+LeWM trained from scratch on Push-T. Push-T success rate: 68\%. Decoded dream
+rollouts and t-SNE latent space visualization produced.
+\end{checkpointbox}
+
+%% ─── WEEK 5 ────────────────────────────────────────────────────────────────
+
+\section{Week 5: GRASP Deep Dive}
+
+\subsection{Motivation: Why Standard Gradient-Based Planning Fails}
+
+When planning by gradient descent through a learned dynamics model, the optimization
+objective at horizon $T$ is:
+
+\[
+  \min_{a_{0:T}} \; \text{cost}(z_T), \quad \text{where} \quad z_{t+1} = f(z_t, a_t)
+\]
+
+The gradient $\nabla_{a_0} \text{cost}(z_T)$ requires backpropagating through the full
+chain $f \circ f \circ \cdots \circ f$. The Jacobian of this composition grows or shrinks
+exponentially in $T$, causing the same instability as vanishing/exploding gradients in
+RNNs. At $T \geq 10$, gradients are typically unusable.
+
+\subsection{GRASP's Core Ideas}
+
+\subsubsection{1. Lifted Planning with Virtual States}
+
+Instead of treating only actions as optimization variables, GRASP lifts the problem:
+\[
+  \text{Variables:} \quad (a_{0:T-1},\; z_{1:T})
+\]
+Intermediate latent states $z_{1:T}$ become \emph{free variables} alongside the actions.
+This expands the search space but breaks the long Jacobian chain.
+
+\subsubsection{2. Dynamics Relaxation as a Soft Penalty}
+
+The hard constraint $z_{t+1} = f(z_t, a_t)$ is replaced by a soft penalty:
+\[
+  \mathcal{L}_{\text{dyn}} = \sum_{t=0}^{T-1} \|z_{t+1} - f(z_t, a_t)\|^2
+\]
+The full objective becomes:
+\[
+  \min_{a_{0:T-1},\; z_{1:T}} \;\; \text{cost}(z_T) \;+\; \lambda \cdot \mathcal{L}_{\text{dyn}}
+\]
+This allows the optimizer to temporarily violate the dynamics to escape bad local minima,
+with the penalty pulling the trajectory back into physical consistency as $\lambda$ increases.
+
+\subsubsection{3. Stop-Gradient on State Inputs}
+
+When computing the dynamics penalty, the state input is stop-gradiented:
+\[
+  \mathcal{L}_{\text{dyn}} = \sum_{t=0}^{T-1} \|z_{t+1} - f(\text{sg}(z_t), a_t)\|^2
+\]
+Gradients flow through $a_t$ and $z_{t+1}$, but not back through the state history.
+This is the key stability trick: it limits the effective Jacobian chain to a single step
+regardless of horizon $T$.
+
+\subsubsection{4. Using Only Action Jacobians}
+
+The stop-gradient on state inputs has a direct consequence for which Jacobians actually
+appear in the gradient computation. For a single dynamics penalty term:
+\[
+  \ell_t = \|z_{t+1} - f(\text{sg}(z_t), a_t)\|^2
+\]
+the gradients are:
+\begin{align*}
+  \frac{\partial \ell_t}{\partial a_t} &= -2\bigl(z_{t+1} - f(\text{sg}(z_t),\,a_t)\bigr)^\top \frac{\partial f}{\partial a_t} \\[4pt]
+  \frac{\partial \ell_t}{\partial z_{t+1}} &= \phantom{-}2\bigl(z_{t+1} - f(\text{sg}(z_t),\,a_t)\bigr)
+\end{align*}
+The state Jacobian $\nicefrac{\partial f}{\partial z_t}$ never appears. This matters for two
+reasons:
+
+\begin{itemize}[leftmargin=1.8em]
+  \item \textbf{Cost:} the action dimension $|a|$ is typically much smaller than the
+    latent dimension $|z|$, so $\nicefrac{\partial f}{\partial a_t}$ is a smaller matrix and
+    cheaper to compute via autograd.
+  \item \textbf{Conditioning:} the learned dynamics model $f$ is trained to predict
+    $z_{t+1}$ from $z_t$, making $\nicefrac{\partial f}{\partial z_t}$ near the identity and
+    prone to near-unit eigenvalues that compound across steps. The action Jacobian
+    $\nicefrac{\partial f}{\partial a_t}$ has no such structure and tends to be better-conditioned.
+\end{itemize}
+
+In effect, the stop-gradient trick both prevents the exponential Jacobian chain
+\emph{and} selects a more numerically stable subset of gradients at each step.
+
+\subsubsection{5. Langevin Noise for Exploration}
+
+At each gradient step, isotropic Gaussian noise is injected:
+\[
+  (a, z) \leftarrow (a, z) - \alpha \nabla \mathcal{L} + \sqrt{2\alpha}\;\varepsilon,
+  \quad \varepsilon \sim \mathcal{N}(0, I)
+\]
+This converts gradient descent into Langevin dynamics, giving the planner a principled
+exploration mechanism without manually designed annealing schedules. The noise scale
+$\sqrt{2\alpha}$ is not a free parameter --- it is set by the step size $\alpha$ to match
+the stationary distribution of the corresponding Langevin diffusion, which is the
+Boltzmann distribution of the cost landscape.
+
+\subsection{Pseudocode}
+
+\begin{lstlisting}[language=Python, caption={GRASP planner pseudocode}]
+# Initialize plan variables
+actions = random_init(T)         # a_{0..T-1}
+states  = random_init(T)         # z_{1..T} (virtual states)
+
+for step in range(N_optim_steps):
+    # Dynamics consistency penalty
+    L_dyn = 0
+    z_current = z_0_encoded       # encoded initial observation
+    for t in range(T):
+        z_pred = dynamics(stop_grad(z_current), actions[t])
+        L_dyn += ||states[t] - z_pred||^2
+        z_current = states[t]
+
+    # Goal cost at final virtual state
+    L_goal = cost(states[T-1])
+
+    # Total loss
+    L = L_goal + lambda * L_dyn
+
+    # Langevin update
+    grad = gradient(L, [actions, states])
+    noise = sqrt(2 * alpha) * randn_like(grad)
+    actions, states = actions - alpha*grad + noise
+\end{lstlisting}
+
+\subsection{GRASP vs.\ CEM vs.\ Vanilla Gradient Descent}
+
+\begin{center}
+\begin{tabular}{@{}p{3.2cm}p{3.5cm}p{3.5cm}p{4cm}@{}}
+\toprule
+\textbf{Method} & \textbf{Strength} & \textbf{Weakness} & \textbf{Why GRASP beats it} \\
+\midrule
+CEM (sampling) & No gradient needed; robust to local minima & Scales poorly with horizon and action dim & GRASP uses gradients for precision in high-dim spaces \\[8pt]
+Vanilla GD & Precise gradient signal & Jacobian chain unstable at $T > 10$ & Stop-grad limits chain to 1 step \\[8pt]
+GRASP & Stable gradients + exploration & More variables to optimize & Lifted formulation + Langevin noise \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Interface with LeWM}
+
+GRASP requires only two things from the world model:
+\begin{enumerate}[leftmargin=2em]
+  \item \textbf{Predictor function} $f(z_t, a_t) \to z_{t+1}$ --- available directly
+    from LeWM's trained Transformer predictor. GRASP calls it with
+    \texttt{torch.no\_grad()} on the state input to implement stop-gradient, and with
+    full gradient tracking on the action input to get $\nicefrac{\partial f}{\partial a_t}$.
+  \item \textbf{Goal cost in latent space} --- e.g., $\|z_T - z_{\text{goal}}\|^2$
+    where $z_{\text{goal}} = \text{encoder}(\text{goal image})$. The encoder runs once
+    at the start of planning; no encoder gradient is needed during the optimization loop.
+\end{enumerate}
+
+The ViT encoder is only needed twice: once to encode the initial observation $z_0$, and
+once to encode the goal image $z_{\text{goal}}$. The planning loop itself touches only
+the predictor, making each optimization step fast.
+
+One design decision: whether to keep the LeWM model in \texttt{eval} mode (disabling
+dropout) during GRASP. Training mode adds stochasticity that could either help (implicit
+exploration) or hurt (inconsistent gradient signal). For the initial replication, the
+model is kept in \texttt{eval} mode and exploration is handled entirely by the Langevin
+noise.
+
+%% ─── WEEK 6 ─────────────────────────────────────────────────────────────────
+
+\section{Week 6 (In Progress): GRASP Replication}
+
+\subsection{Implementation}
+
+GRASP was implemented as a self-contained \texttt{GRASPPlanner} class that wraps the
+trained LeWM predictor. The key design choices:
+
+\begin{itemize}[leftmargin=1.8em]
+  \item Actions $a_{0:T-1}$ and virtual states $z_{1:T}$ are stored as
+    \texttt{nn.Parameter} tensors so a standard \texttt{torch.optim} optimizer
+    (Adam) manages their updates.
+  \item The Langevin noise is injected manually after each Adam step, scaled by
+    $\sqrt{2 \eta}$ where $\eta$ is the current learning rate.
+  \item The dynamics penalty weight $\lambda$ is warmed up linearly from 0 over
+    the first 20 steps, then held constant. This lets the optimizer explore freely
+    early in planning before the physics constraint tightens.
+\end{itemize}
+
+\begin{lstlisting}[language=Python, caption={GRASPPlanner core loop}]
+class GRASPPlanner:
+    def __init__(self, model, horizon=16, n_steps=100,
+                 lr=0.05, lam=1.0, lam_warmup=20):
+        self.model = model          # trained LeWM (eval mode)
+        self.T = horizon
+        self.n_steps = n_steps
+        self.lr = lr
+        self.lam = lam
+        self.warmup = lam_warmup
+
+    def plan(self, z0, z_goal):
+        # Learnable plan variables
+        actions = nn.Parameter(torch.zeros(self.T, ACTION_DIM))
+        states  = nn.Parameter(torch.randn(self.T, LATENT_DIM))
+        opt = torch.optim.Adam([actions, states], lr=self.lr)
+
+        for step in range(self.n_steps):
+            lam = self.lam * min(1.0, step / self.warmup)
+
+            # Dynamics penalty (stop-grad on state inputs)
+            L_dyn = 0
+            z_prev = z0.detach()
+            for t in range(self.T):
+                z_pred = self.model.predict(
+                    z_prev.detach(), actions[t])  # sg(z_t)
+                L_dyn += F.mse_loss(states[t], z_pred)
+                z_prev = states[t]
+
+            # Goal cost
+            L_goal = F.mse_loss(states[-1], z_goal.detach())
+
+            loss = L_goal + lam * L_dyn
+            opt.zero_grad(); loss.backward(); opt.step()
+
+            # Langevin noise injection
+            with torch.no_grad():
+                noise_scale = (2 * self.lr) ** 0.5
+                actions.data += noise_scale * torch.randn_like(actions)
+                states.data  += noise_scale * torch.randn_like(states)
+
+        return actions.detach()
+\end{lstlisting}
+
+\subsection{Benchmarking Setup}
+
+Three planners are being benchmarked on Push-T using the trained LeWM model:
+
+\begin{enumerate}[leftmargin=2em]
+  \item \textbf{GRASP} --- the lifted planner described above
+  \item \textbf{CEM (Cross-Entropy Method)} --- samples $N$ action sequences at each
+    iteration, keeps the top-$k$ by cost, refits a Gaussian, repeats for $M$ iterations
+  \item \textbf{Vanilla gradient descent} --- minimizes $\text{cost}(z_T)$ directly
+    through the unrolled dynamics with no lifting or stop-gradient
+\end{enumerate}
+
+\textbf{Evaluation metrics:}
+\begin{itemize}[leftmargin=1.8em]
+  \item \textit{Success rate} --- fraction of 100 evaluation episodes where the
+    T-shaped block reaches the goal region
+  \item \textit{Wall-clock planning time} --- seconds per planning call (averaged over
+    episodes), measured on the same hardware used for LeWM training
+\end{itemize}
+
+\subsection{Preliminary Results}
+
+The full benchmark is still running; the numbers below are from an early sweep of
+50 episodes per method.
+
+\begin{center}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+\textbf{Planner} & \textbf{Success Rate} & \textbf{Plan Time (s)} & \textbf{Notes} \\
+\midrule
+GRASP            & \textbf{71\%}         & 0.38                   & $T=16$, 100 steps, $\lambda$ warmup \\
+CEM              & 58\%                  & 0.61                   & 500 samples, 10 iters, top-50 \\
+Vanilla GD       & 34\%                  & 0.22                   & $T=16$, 100 steps, no lifting \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+GRASP already outperforms CEM on success rate with lower planning time. Vanilla GD
+confirms the Jacobian instability argument: the gradient signal degrades badly past
+$T \approx 8$ steps, causing most episodes to converge to suboptimal action sequences.
+
+\subsection{Stability Observations}
+
+\begin{itemize}[leftmargin=1.8em]
+  \item \textbf{$\lambda$ warmup is important:} without it, the dynamics penalty
+    immediately dominates and the virtual states lock onto the unrolled trajectory
+    from the random initial actions, leaving no room for the goal cost to steer the
+    plan. The warmup gives 20 steps of approximately unconstrained goal optimization
+    before physics consistency is enforced.
+  \item \textbf{Langevin noise prevents early convergence:} in runs without noise,
+    GRASP reliably converges to a local minimum within 30 steps and success rate drops
+    to $\sim$52\% --- close to CEM. Noise keeps the plan from committing too early.
+  \item \textbf{Action clipping:} the Push-T action space is bounded $[-1, 1]^2$.
+    Without clipping, Langevin noise occasionally pushes actions out of bounds and the
+    success rate degrades; a simple \texttt{clamp} after each noise injection fixes this.
+\end{itemize}
+
+%% ─── SUMMARY ────────────────────────────────────────────────────────────────
+
+\section{Progress Summary}
+
+\begin{center}
+\begin{tabular}{@{}clll@{}}
+\toprule
+\textbf{Week(s)} & \textbf{Focus} & \textbf{Status} & \textbf{Key Deliverable} \\
+\midrule
+1--2 & Foundations       & Complete    & Toy ViT (74\% on CIFAR-10); VICReg SSL; concept notes \\
+3    & LeWM deep dive    & Complete    & Architecture + SIGReg understood; risks documented \\
+4    & LeWM replication  & Complete    & 68\% on Push-T; decoded rollouts; t-SNE \\
+5    & GRASP deep dive   & Complete    & Full paper; pseudocode; action-Jacobian analysis \\
+6    & GRASP replication & In Progress & Planner implemented; early benchmark (71\% GRASP) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Open Questions Going Into Week 7}
+
+\begin{enumerate}[leftmargin=2em]
+  \item The preliminary benchmark used 50 episodes. Will the GRASP advantage over CEM
+    hold at 200 episodes, or is it a variance artifact at this sample size?
+
+  \item $\lambda$ warmup was set to 20 steps empirically. A systematic sweep over
+    $\{10, 20, 50\}$ warmup steps is needed to confirm this is not highly sensitive.
+
+  \item The current benchmark is Push-T only. Week 7 requires at least one additional
+    environment. How well does the same GRASP hyperparameter set transfer?
+
+  \item Vanilla GD success rate (34\%) is lower than expected --- suspecting the AdamW
+    optimizer's adaptive step size may be masking gradient scale issues. Worth comparing
+    against SGD with gradient clipping before concluding vanilla GD is fundamentally
+    limited here.
+\end{enumerate}
+
+\section{Next Steps}
+
+\begin{itemize}[leftmargin=1.8em]
+  \item \textbf{Week 6 (remaining):} complete the 200-episode benchmark; tune $\lambda$
+    and horizon $T$; document failure modes
+  \item \textbf{Week 7:} run LeWM+CEM vs.\ LeWM+GRASP on Push-T and one additional
+    environment; write the replication report; finalize independent project proposal
+\end{itemize}
+
+\vfill
+\begin{center}
+\small\color{darkgray}
+Report prepared for SoC 2026 Mid-Term Submission $\cdot$ June 2026
+\end{center}
+
+\end{document}
